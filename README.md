@@ -15,7 +15,7 @@ The plugin preserves the standard Settings gear and label while adding a context
 - Honors Anthropic's `Retry-After` cooldowns; the usage endpoint itself rate-limits aggressive polling.
 - Last-good fallback so a temporary provider or network failure does not erase useful data.
 - Read-only credential access: the plugin never writes to or refreshes Claude Code's stored sign-in.
-- Loopback-only API route and an allowlist normalizer that removes tokens, identifiers, emails, and unknown provider fields.
+- Loopback-only API route (with an opt-in `trustedHosts` list for a loopback reverse proxy) and an allowlist normalizer that removes tokens, identifiers, emails, and unknown provider fields.
 
 ## Requirements
 
@@ -75,6 +75,7 @@ The bundle inserts this row:
     hoverRefreshMinAgeMs: 30000
     requestTimeoutMs: 15000
     credentialsFile: ''
+    trustedHosts: []
 ~~~
 
 Override the whole row in the profile's cordis.patch.yml to change the composition-layer base. Later layers replace a row's complete config value; saved Settings UI values override that base.
@@ -85,6 +86,7 @@ Override the whole row in the profile's cordis.patch.yml to change the compositi
 | hoverRefreshMinAgeMs | 30000 | Minimum age before another hover refresh; minimum 5 seconds. |
 | requestTimeoutMs | 15000 | Timeout for each Anthropic usage request. |
 | credentialsFile | *(empty)* | Optional absolute path to the Claude Code credentials file; empty selects the default per-OS location. |
+| trustedHosts | *(empty)* | Extra hostnames the usage route accepts in the `Host` header, for a reverse proxy that reaches the Harness over loopback but forwards its public name (the same idea as `dsh web --trusted-host`). The connection itself must still come from loopback. |
 
 ## How it works
 
