@@ -22,6 +22,7 @@ describe('claude usage Host settings', () => {
       hoverRefreshMinAgeMs: 30_000,
       requestTimeoutMs: 15_000,
       credentialsFile: '',
+      trustedHosts: [],
     })
     expect(() => assertConfig({ ...defaults, refreshIntervalMs: 59_999 })).toThrow('refreshIntervalMs')
     expect(() => assertConfig({ ...defaults, hoverRefreshMinAgeMs: 4_999 })).toThrow('hoverRefreshMinAgeMs')

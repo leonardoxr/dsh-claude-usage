@@ -14,6 +14,7 @@ export interface Config {
   hoverRefreshMinAgeMs: number
   requestTimeoutMs: number
   credentialsFile: string
+  trustedHosts: string[]
 }
 
 export const Config: Schema<Config> = Schema.object({
@@ -21,6 +22,7 @@ export const Config: Schema<Config> = Schema.object({
   hoverRefreshMinAgeMs: Schema.natural().min(5_000).default(30_000),
   requestTimeoutMs: Schema.natural().min(1_000).default(15_000),
   credentialsFile: Schema.string().default(''),
+  trustedHosts: Schema.array(Schema.string()).default([]),
 })
 
 export function assertConfig(config: Config): void {
@@ -50,10 +52,11 @@ function firstHeader(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value
 }
 
-function isLoopbackHost(host: string | undefined): host is string {
+function isLoopbackHost(host: string | undefined, trustedHosts: readonly string[] = []): host is string {
   if (host === undefined) return false
   try {
     const hostname = new URL(`http://${host}`).hostname.toLowerCase()
+    if (trustedHosts.some((entry) => entry.toLowerCase() === hostname)) return true
     return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]'
   } catch {
     return false
@@ -66,8 +69,9 @@ export function isTrustedLocalRequest(
   origin: string | undefined,
   fetchSite: string | undefined,
   referer: string | undefined,
+  trustedHosts: readonly string[] = [],
 ): boolean {
-  if (!isLoopback(remoteAddress) || !isLoopbackHost(host)) return false
+  if (!isLoopback(remoteAddress) || !isLoopbackHost(host, trustedHosts)) return false
   if (fetchSite !== undefined && fetchSite !== 'same-origin' && fetchSite !== 'none') return false
   for (const source of [origin, referer]) {
     if (source === undefined) continue
@@ -118,6 +122,7 @@ export function apply(ctx: Context, config: Config): void {
         firstHeader(req.headers.origin),
         firstHeader(req.headers['sec-fetch-site']),
         firstHeader(req.headers.referer),
+        active.trustedHosts,
       )) {
         writeJson(res, 403, { ok: false, error: { code: 'LOCAL_ORIGIN_REQUIRED', message: 'Claude usage is available only to the local Harness page' } })
         return
